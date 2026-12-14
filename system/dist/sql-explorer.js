@@ -100,7 +100,7 @@
         if(observed.get(key)?.size!==row.source_record_count||!observed.get(key).has(key))throw error('Incomplete exact-copy membership.','SQL_DATA');
       }
       db.run('COMMIT');
-      db.run('CREATE INDEX records_catalogue ON records(catalogue_id); CREATE INDEX records_year ON records(year);');
+      db.run('CREATE INDEX records_catalogue ON records(catalogue_id); CREATE INDEX records_year ON records(year); CREATE INDEX records_mag_type ON records(mag_type); CREATE INDEX records_catalogue_year ON records(catalogue_id, year); CREATE VIEW vw_calidad_catalogos AS SELECT r.catalogue_id, c.label, COUNT(*) AS total_registros, SUM(CASE WHEN r.mag_type IS NULL OR TRIM(r.mag_type) = \'\' THEN 1 ELSE 0 END) AS sin_mag_type, SUM(CASE WHEN r.depth_km IS NULL THEN 1 ELSE 0 END) AS sin_depth_km, ROUND(100.0 * SUM(CASE WHEN r.mag_type IS NOT NULL AND TRIM(r.mag_type) <> \'\' THEN 1 ELSE 0 END) / COUNT(*), 2) AS pct_mag_type_completo, ROUND(100.0 * SUM(CASE WHEN r.depth_km IS NOT NULL THEN 1 ELSE 0 END) / COUNT(*), 2) AS pct_depth_completo FROM records r LEFT JOIN catalogs c ON r.catalogue_id = c.catalogue_id GROUP BY r.catalogue_id, c.label;');
       db.run('PRAGMA query_only=ON;');
       const metadata={recordCount:payload.records.length,catalogueCount:payload.catalogs.length,selectionKey:String(payload.key??''),importMs:Date.now()-started,
         engine:'SQLite via sql.js '+version,countUnit:payload.evidence?.count_unit??'source_records',exactMembershipCount:members.length,
